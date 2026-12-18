@@ -1,39 +1,47 @@
 
 import streamlit as st
 import joblib
+from pathlib import Path
 
-# Load trained model and TF-IDF vectorizer
-model = joblib.load("notebooks/svm_spam_model.pkl")
-tfidf = joblib.load("notebooks/tfidf_vectorizer.pkl")
+# Load the trained model
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "notebooks" / "char_svm_model.pkl"
+
+@st.cache_resource
+def load_model():
+    return joblib.load(MODEL_PATH)
+
+model = load_model()
 
 # Page settings
 st.set_page_config(
     page_title="SMS Spam Detector",
-    page_icon="📩"
+    page_icon="📩",
+    layout="centered"
 )
 
-# Title
+# Application title
 st.title("📩 SMS Spam Detection")
-st.write("Check whether your SMS message is Spam or Ham.")
+st.write("Enter a message below to check whether it is Spam or Ham.")
 
 # User input
-message = st.text_area("Enter your SMS message:")
+message = st.text_area(
+    "Enter your SMS message:",
+    placeholder="Type your message here..."
+)
 
-# Predict button
+# Prediction button
 if st.button("Check Message"):
-
     if message.strip() == "":
         st.warning("Please enter a message first.")
 
     else:
-        # Convert message into TF-IDF
-        message_tfidf = tfidf.transform([message])
-
-        # Predict using SVM
-        prediction = model.predict(message_tfidf)[0]
+        prediction = model.predict([message])[0]
 
         if prediction == "spam":
-            st.error("⚠️ This message is SPAM!")
+            st.error("⚠️ SPAM DETECTED!")
+            st.write("This message may be unwanted or suspicious.")
 
         else:
-            st.success("✅ This message is HAM (Normal Message).")
+            st.success("✅ HAM - Normal Message")
+            st.write("This message is classified as a normal SMS.")
